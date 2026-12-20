@@ -15,7 +15,7 @@ function Root() {
     const t = setTimeout(() => {
       sessionStorage.setItem('aiden.splashed', '1')
       setSplash(false)
-    }, 1400)
+    }, 4000)
     return () => clearTimeout(t)
   }, [splash])
 
