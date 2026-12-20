@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   ChevronLeft, History, MessageSquarePlus, MoreVertical, SendHorizontal, Trash2, User, Globe, Compass, ShieldCheck, Info, Brain,
 } from 'lucide-react'
 import { ChatMessage, TypingIndicator } from '../../components/ai/ChatMessage'
 import { ConversationList } from '../../components/ai/ConversationList'
+import { ChatIntro } from '../../components/ai/ChatIntro'
 import { AidenBot } from '../../components/illustrations/AidenBot'
 import { ConfirmDialog, DemoBadge, DynamicIcon, Modal, Segmented } from '../../components/common'
 import { useApp } from '../../context/AppContext'
@@ -49,6 +50,15 @@ export default function AICompanionPage() {
   const [contextOpen, setContextOpen] = useState(false)
   const scrollRef = useRef(null)
   const inputRef = useRef(null)
+  const location = useLocation()
+  const [intro, setIntro] = useState(() => !!location.state?.intro)
+  const endIntro = useCallback(() => {
+    setIntro(false)
+    // drop the flag so a refresh or back-navigation doesn't replay it
+    nav(location.pathname, { replace: true, state: null })
+    setTimeout(() => inputRef.current?.focus(), 500)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   // Load conversation when the URL changes
   useEffect(() => {
@@ -159,6 +169,7 @@ export default function AICompanionPage() {
 
   return (
     <div className="flex h-dvh lg:h-dvh">
+      <AnimatePresence>{intro && <ChatIntro key="chat-intro" onDone={endIntro} />}</AnimatePresence>
       {/* Desktop conversation list */}
       <aside className="hidden w-[290px] shrink-0 flex-col border-r border-line/70 bg-surface/60 p-4 pt-8 backdrop-blur xl:flex">
         <h2 className="mb-4 px-1 text-lg font-extrabold text-ink">Conversations</h2>

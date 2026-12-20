@@ -24,7 +24,7 @@ export function ChatCard({ className = '' }) {
           <p className="mt-0.5 text-[12px] leading-snug text-white/85 sm:text-sm">Your personal companion for support, clarity and growth.</p>
           <motion.button
             whileTap={{ scale: 0.95 }}
-            onClick={() => nav('/ai')}
+            onClick={() => nav('/ai', { state: { intro: true } })}
             className="mt-2.5 flex h-9 items-center gap-1 rounded-full bg-white pr-2.5 pl-3.5 text-[13px] font-bold text-primary-700 shadow-soft sm:hidden"
           >
             Start Chat <ChevronRight className="size-4" />
@@ -33,7 +33,7 @@ export function ChatCard({ className = '' }) {
         <motion.button
           whileHover={{ scale: 1.04 }}
           whileTap={{ scale: 0.95 }}
-          onClick={() => nav('/ai')}
+          onClick={() => nav('/ai', { state: { intro: true } })}
           className="hidden h-11 shrink-0 items-center gap-1 rounded-full bg-white pr-3 pl-4 text-sm font-bold text-primary-700 shadow-soft sm:flex"
         >
           Start Chat <ChevronRight className="size-4" />

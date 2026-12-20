@@ -81,7 +81,7 @@ export default function BreathePage() {
         <p className="mt-2 text-center text-xs text-muted">{pattern.desc}</p>
       </div>
 
-      <div className="relative flex flex-1 items-center justify-center py-8">
+      <div className="relative flex flex-1 flex-col items-center justify-center py-8">
         <div className="relative grid size-[280px] place-items-center sm:size-[340px]">
           {[1, 2, 3].map((r) => (
             <motion.div
@@ -108,12 +108,23 @@ export default function BreathePage() {
                 <motion.div key={phaseName + running} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}>
                   <div className="text-2xl font-extrabold">{running || count || phaseIdx ? phaseName : 'Ready'}</div>
                   {running && <div className="text-5xl font-extrabold tabular-nums">{phaseSecs - count}</div>}
-                  {!running && !done && <div className="mt-1 text-sm opacity-90">Tap start when you’re ready</div>}
                 </motion.div>
               )}
             </AnimatePresence>
           </div>
         </div>
+        <AnimatePresence>
+          {!running && !done && (
+            <motion.p
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              className="mt-2 text-center text-sm text-muted"
+            >
+              Tap start when you’re ready
+            </motion.p>
+          )}
+        </AnimatePresence>
       </div>
 
       <div className="mx-auto w-full max-w-xl space-y-4">
