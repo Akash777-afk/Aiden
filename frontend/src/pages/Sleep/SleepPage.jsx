@@ -5,6 +5,7 @@ import { BookOpen, ChevronLeft, Heart, Info, Moon, Play, Plus, Sparkles, Sunrise
 import { Button, Card, Chip, EmptyState, Textarea } from '../../components/common'
 import { AudioPlayer } from '../../components/sleep/AudioPlayer'
 import { RitualPlayer } from '../../components/sleep/RitualPlayer'
+import { SleepArt } from '../../components/sleep/SleepArt'
 import { SleepLogList, SleepLogModal } from '../../components/sleep/SleepJournal'
 import { SLEEP_CATEGORIES, SLEEP_RITUALS, SLEEP_TRACKS } from '../../mock/content'
 import { useApp } from '../../context/AppContext'
@@ -137,6 +138,7 @@ export default function SleepPage() {
                       <svg className="absolute right-0 bottom-0 w-full opacity-30" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden>
                         <path d="M0 30 Q 25 10 50 25 T 100 20 V40 H0Z" fill="#fff" />
                       </svg>
+                      <SleepArt category={t.category} sound={t.sound} color={t.colors[0]} className="pointer-events-none absolute inset-x-2 top-7 bottom-[44%] h-auto w-[calc(100%-1rem)]" />
                       <button onClick={() => fav(t.id)} className="absolute top-2.5 right-2.5 grid size-9 place-items-center rounded-full bg-black/20" aria-label={isFav ? `Unfavourite ${t.title}` : `Favourite ${t.title}`} aria-pressed={isFav}>
                         <Heart className={cn('size-4', isFav && 'fill-coral text-coral')} />
                       </button>

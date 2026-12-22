@@ -3,11 +3,14 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   ChevronLeft, History, MessageSquarePlus, MoreVertical, SendHorizontal, Trash2, User, Globe, Compass, ShieldCheck, Info, Brain,
+  Mic, Square, Keyboard, Volume2, VolumeX, AudioLines,
 } from 'lucide-react'
 import { ChatMessage, TypingIndicator } from '../../components/ai/ChatMessage'
 import { ConversationList } from '../../components/ai/ConversationList'
 import { ChatIntro } from '../../components/ai/ChatIntro'
+import { AidenOrb } from '../../components/ai/AidenOrb'
 import { AidenBot } from '../../components/illustrations/AidenBot'
+import { useVoiceChat } from '../../hooks/useVoiceChat'
 import { ConfirmDialog, DemoBadge, DynamicIcon, Modal, Segmented } from '../../components/common'
 import { useApp } from '../../context/AppContext'
 import { useData } from '../../context/DataContext'
@@ -52,11 +55,28 @@ export default function AICompanionPage() {
   const inputRef = useRef(null)
   const location = useLocation()
   const [intro, setIntro] = useState(() => !!location.state?.intro)
+  // 'voice' = talk to the orb, 'text' = classic chat. Opening an existing conversation starts in text.
+  const [view, setView] = useState(() => (conversationId ? 'text' : 'voice'))
+  const [voiceReplies, setVoiceReplies] = useState(true)
+  const viewRef = useRef(view)
+  viewRef.current = view
+  const voiceRepliesRef = useRef(voiceReplies)
+  voiceRepliesRef.current = voiceReplies
+  const voice = useVoiceChat({ onFinal: (said) => send(said) })
+
+  const goText = () => {
+    voice.stop()
+    voice.shutUp()
+    setView('text')
+    setTimeout(() => inputRef.current?.focus(), 80)
+  }
+  const goVoice = () => setView('voice')
+
   const endIntro = useCallback(() => {
     setIntro(false)
     // drop the flag so a refresh or back-navigation doesn't replay it
     nav(location.pathname, { replace: true, state: null })
-    setTimeout(() => inputRef.current?.focus(), 500)
+    setTimeout(() => viewRef.current === 'text' && inputRef.current?.focus(), 500)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -101,6 +121,7 @@ export default function AICompanionPage() {
     setTyping(true)
     try {
       const r = await aiService.reply(content, mode)
+      if (viewRef.current === 'voice' && voiceRepliesRef.current) voice.speak(r.text)
       setActive((a) =>
         a.id !== convId ? a : { ...a, updatedAt: new Date().toISOString(), messages: [...a.messages, { id: uid('m'), role: 'ai', text: r.text, actions: r.actions, crisis: r.crisis, at: new Date().toISOString() }] },
       )
@@ -183,9 +204,11 @@ export default function AICompanionPage() {
             <button onClick={() => nav('/')} className="grid size-10 place-items-center rounded-xl text-ink hover:bg-surface-2 lg:hidden" aria-label="Back to home">
               <ChevronLeft className="size-5" />
             </button>
-            <span className="relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-[#5B3F8C] to-[#2A1F4E]">
-              <AidenBot size={44} />
-              <span className="absolute right-0.5 bottom-0.5 size-2.5 rounded-full bg-mint ring-2 ring-surface" />
+            <span className="relative size-10 shrink-0">
+              <span className="grid size-10 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-[#5B3F8C] to-[#2A1F4E]">
+                <AidenBot size={44} />
+              </span>
+              <span className="absolute right-0 bottom-0 size-2.5 rounded-full bg-mint ring-2 ring-surface" />
             </span>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
@@ -244,6 +267,22 @@ export default function AICompanionPage() {
           </div>
         </header>
 
+        {view === 'voice' ? (
+          <VoicePanel
+            voice={voice}
+            typing={typing}
+            user={user}
+            messages={active.messages}
+            voiceReplies={voiceReplies}
+            onToggleReplies={() => {
+              if (voiceReplies) voice.shutUp()
+              setVoiceReplies((v) => !v)
+            }}
+            onRetry={retry}
+            onText={goText}
+          />
+        ) : (
+        <>
         {/* Messages */}
         <div ref={scrollRef} className="flex-1 overflow-y-auto px-3 py-4 sm:px-6">
           <div className="mx-auto max-w-3xl space-y-4">
@@ -261,9 +300,7 @@ export default function AICompanionPage() {
 
             {empty && (
               <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col items-center pt-4 text-center">
-                <div className="grid size-28 place-items-center rounded-full bg-gradient-to-br from-[#5B3F8C] to-[#2A1F4E] shadow-lift">
-                  <AidenBot size={110} />
-                </div>
+                <AidenOrb size={112} state={typing ? 'thinking' : 'idle'} />
                 <h2 className="mt-4 text-xl font-extrabold text-ink">Hi {user.name}, I’m here for you.</h2>
                 <p className="mt-1 max-w-sm text-sm text-muted">Share what’s on your mind. I can help you reflect, untangle thoughts and find a next step.</p>
 
@@ -347,6 +384,16 @@ export default function AICompanionPage() {
             </div>
             <motion.button
               whileTap={{ scale: 0.9 }}
+              type="button"
+              onClick={goVoice}
+              className="grid size-12 shrink-0 place-items-center rounded-full border border-line bg-surface text-primary shadow-soft hover:border-primary/40"
+              aria-label="Switch to voice chat"
+              title="Talk to Aiden"
+            >
+              <AudioLines className="size-5" />
+            </motion.button>
+            <motion.button
+              whileTap={{ scale: 0.9 }}
               type="submit"
               disabled={!text.trim() || typing}
               className="grid size-12 shrink-0 place-items-center rounded-full bg-gradient-to-br from-primary to-[#A97FD6] text-white shadow-glow disabled:opacity-40 disabled:shadow-none"
@@ -359,6 +406,8 @@ export default function AICompanionPage() {
             <Info className="size-3 shrink-0" /> Aiden is a support companion, not a licensed therapist. Replies here are demo responses.
           </p>
         </div>
+        </>
+        )}
       </section>
 
       <Modal open={historyOpen} onClose={() => setHistoryOpen(false)} title="Conversations">
@@ -411,6 +460,102 @@ export default function AICompanionPage() {
         message="This removes the messages from this demo session."
         confirmLabel={confirm?.type === 'clear' ? 'Clear' : 'Delete'}
       />
+    </div>
+  )
+}
+
+const STATUS_TEXT = {
+  listening: 'Listening…',
+  thinking: 'Aiden is thinking…',
+  speaking: 'Aiden is speaking',
+}
+
+function VoicePanel({ voice, typing, user, messages, voiceReplies, onToggleReplies, onRetry, onText }) {
+  const orbState = voice.status === 'listening' ? 'listening' : typing ? 'thinking' : voice.status === 'speaking' ? 'speaking' : 'idle'
+  const lastAi = [...messages].reverse().find((m) => m.role === 'ai')
+  const lastUser = [...messages].reverse().find((m) => m.role === 'user')
+  const empty = messages.length === 0
+
+  const onMic = () => {
+    if (voice.status === 'listening') voice.stop()
+    else if (voice.status === 'speaking') voice.shutUp()
+    else if (!typing) voice.start()
+  }
+  const MicIcon = voice.status === 'listening' || voice.status === 'speaking' ? Square : Mic
+  const micLabel = voice.status === 'listening' ? 'Stop listening' : voice.status === 'speaking' ? 'Stop Aiden speaking' : 'Tap to talk'
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="flex flex-1 flex-col items-center overflow-y-auto px-4 pt-8 pb-4 text-center sm:px-6">
+        <motion.button
+          type="button"
+          onClick={voice.supported ? onMic : undefined}
+          initial={{ scale: 0.6, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ type: 'spring', stiffness: 140, damping: 14 }}
+          className="my-6 rounded-full outline-none focus-visible:ring-4 focus-visible:ring-primary/30"
+          aria-label={micLabel}
+        >
+          <AidenOrb size={190} state={orbState} level={voice.hasLevel && voice.status === 'listening' ? voice.level : undefined} />
+        </motion.button>
+
+        <div className="h-6 text-sm font-semibold text-primary" aria-live="polite">
+          {STATUS_TEXT[orbState] || ''}
+        </div>
+
+        <div className="mt-2 w-full max-w-xl space-y-3">
+          {!voice.supported ? (
+            <p className="text-sm text-muted">Voice chat isn’t supported in this browser. Try Chrome, Edge or Safari, or chat by text.</p>
+          ) : voice.status === 'listening' ? (
+            <p className="min-h-[3rem] text-lg font-semibold text-ink">{voice.interim || <span className="text-muted/70">Go ahead, I’m listening…</span>}</p>
+          ) : empty ? (
+            <>
+              <h2 className="text-xl font-extrabold text-ink">Hi {user.name}, I’m here for you.</h2>
+              <p className="mx-auto max-w-sm text-sm text-muted">Tap the sphere or the mic and tell me what’s on your mind.</p>
+            </>
+          ) : (
+            <div className="space-y-3 text-left">
+              {lastUser && <p className="text-center text-sm text-muted">“{lastUser.text}”</p>}
+              {lastAi && !typing && <ChatMessage msg={lastAi} user={user} onRetry={lastAi.error ? () => onRetry(lastAi) : undefined} />}
+            </div>
+          )}
+          {voice.error && <p className="text-sm font-medium text-rose-600 dark:text-rose-400">{voice.error}</p>}
+        </div>
+
+      </div>
+
+      {/* Controls */}
+      <div className="border-t border-line/70 bg-surface/80 px-3 pt-4 pb-[calc(0.75rem+var(--safe-bottom))] backdrop-blur sm:px-6">
+        <div className="mx-auto flex max-w-md items-center justify-between">
+          <button onClick={onText} className="flex w-20 flex-col items-center gap-1 text-[11px] font-semibold text-muted hover:text-ink">
+            <span className="grid size-12 place-items-center rounded-full border border-line bg-surface text-ink shadow-soft">
+              <Keyboard className="size-5" />
+            </span>
+            Chat
+          </button>
+          <motion.button
+            whileTap={{ scale: 0.9 }}
+            onClick={onMic}
+            disabled={!voice.supported || (typing && voice.status === 'idle')}
+            className={cn(
+              'grid size-[72px] place-items-center rounded-full text-white shadow-glow disabled:opacity-40 disabled:shadow-none',
+              voice.status === 'listening' ? 'bg-rose-500' : 'bg-gradient-to-br from-primary to-[#A97FD6]',
+            )}
+            aria-label={micLabel}
+          >
+            <MicIcon className={cn('size-7', MicIcon === Square && 'size-6 fill-current')} />
+          </motion.button>
+          <button onClick={onToggleReplies} className="flex w-20 flex-col items-center gap-1 text-[11px] font-semibold text-muted hover:text-ink" aria-pressed={voiceReplies}>
+            <span className="grid size-12 place-items-center rounded-full border border-line bg-surface text-ink shadow-soft">
+              {voiceReplies ? <Volume2 className="size-5" /> : <VolumeX className="size-5" />}
+            </span>
+            {voiceReplies ? 'Voice on' : 'Muted'}
+          </button>
+        </div>
+        <p className="mx-auto mt-3 flex max-w-3xl items-center justify-center gap-1 text-center text-[10.5px] text-muted">
+          <Info className="size-3 shrink-0" /> Aiden is a support companion, not a licensed therapist. Replies here are demo responses.
+        </p>
+      </div>
     </div>
   )
 }
