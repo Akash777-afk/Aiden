@@ -1,38 +1,9 @@
 import { useEffect } from 'react'
 import { motion } from 'framer-motion'
 import { Sparkles } from 'lucide-react'
+import { AidenOrb } from './AidenOrb'
 
 const INTRO_MS = 3200
-
-/** Glossy iridescent orb, built from layered gradients. */
-function Orb({ size = 150 }) {
-  return (
-    <div className="relative" style={{ width: size, height: size }}>
-      {/* soft glow behind the orb */}
-      <motion.div
-        className="absolute -inset-6 rounded-full bg-[radial-gradient(circle,rgba(110,230,200,0.55),rgba(155,110,240,0.35)_45%,transparent_70%)] blur-2xl"
-        animate={{ scale: [1, 1.12, 1], opacity: [0.8, 1, 0.8] }}
-        transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}
-      />
-      <div className="absolute inset-0 overflow-hidden rounded-full bg-[#2b1d5c] shadow-[0_18px_40px_-12px_rgba(91,63,140,0.6)]">
-        {/* swirling colour */}
-        <motion.div
-          className="absolute -inset-1/4 bg-[conic-gradient(from_0deg,#6a5cff,#b06cff,#ff7ad9,#53e0c4,#2aa7ff,#6a5cff)] blur-xl"
-          animate={{ rotate: 360 }}
-          transition={{ duration: 6, repeat: Infinity, ease: 'linear' }}
-        />
-        <motion.div
-          className="absolute -inset-1/4 bg-[radial-gradient(circle_at_30%_70%,rgba(80,240,190,0.9),transparent_40%),radial-gradient(circle_at_75%_35%,rgba(255,120,220,0.7),transparent_40%)] mix-blend-screen blur-md"
-          animate={{ rotate: -360 }}
-          transition={{ duration: 9, repeat: Infinity, ease: 'linear' }}
-        />
-        {/* glass shading + highlight */}
-        <div className="absolute inset-0 rounded-full bg-[radial-gradient(circle_at_50%_55%,transparent_45%,rgba(20,10,50,0.55)_100%)]" />
-        <div className="absolute top-[8%] left-[20%] h-[30%] w-[45%] rounded-full bg-[radial-gradient(ellipse,rgba(255,255,255,0.85),rgba(255,255,255,0)_70%)] blur-[2px]" />
-      </div>
-    </div>
-  )
-}
 
 const word = {
   hidden: { opacity: 0, y: 14, filter: 'blur(6px)' },
@@ -81,7 +52,7 @@ export function ChatIntro({ onDone }) {
           y: { duration: 3, repeat: Infinity, ease: 'easeInOut', delay: 0.6 },
         }}
       >
-        <Orb />
+        <AidenOrb />
       </motion.div>
 
       <motion.div
